@@ -133,5 +133,96 @@
 <p><strong>当前薄弱点：</strong>Softmax 的数学作用与缩放的关系；Attention 矩阵乘法的维度分析；并行计算不等于 Token 输出相互独立。</p>
 <p><strong>下一学习主题：</strong>Multi-Head Attention（本次尚未学习）。</p>
 </section>
+
+<section>
+<h2>九、Multi-Head Attention（第 3 次学习：2026-12-01）</h2>
+<h3>1. 为什么需要多个 Attention Head？</h3>
+<p>单个 Attention 在一组学习到的表示子空间中计算 Token 之间的关联。Multi-Head Attention 使用多个独立的 Q/K/V 投影，让不同 Head 能够在不同表示子空间中学习注意力模式，再融合各 Head 的输出，增强模型的表示能力。</p>
+<p><strong>注意：</strong>不能把 Head 的功能绝对化为“某个 Head 一定负责语法、某个 Head 一定负责语义”。这些模式由训练形成，不同 Head 可能有重叠，也不保证每个 Head 都具有清晰、独立的语义功能。</p>
+<h3>2. 计算公式</h3>
+<div class="formula">head<sub>i</sub> = Attention(XW<sub>i</sub><sup>Q</sup>, XW<sub>i</sub><sup>K</sup>, XW<sub>i</sub><sup>V</sup>)</div>
+<div class="formula">MultiHead(X) = Concat(head<sub>1</sub>, …, head<sub>h</sub>)W<sup>O</sup></div>
+<p>每个 Head 使用独立的可学习投影矩阵。各 Head 分别计算 Scaled Dot-Product Attention，之后沿特征维度拼接，再经过输出投影 W<sup>O</sup> 融合信息。</p>
+<h3>3. Head 维度示例</h3>
+<p>若 d<sub>model</sub>=512、Head 数 h=8，通常设置 d<sub>k</sub>=d<sub>v</sub>=512/8=64。每个 Head 输出形状为 (n,64)，8 个 Head 拼接后为 (n,512)，再经过 W<sup>O</sup> 映射，输出仍为 (n,512)。</p>
+<p>这里不是把输入直接切成 8 份，而是先通过各 Head 独立的线性投影生成 Q/K/V，再按 Head 组织维度。</p>
+<h3>4. 为什么 Concat 后还需要 W<sup>O</sup>？</h3>
+<p>Concat 负责保留并排列各个 Head 的输出；它本身没有执行跨 Head 的可学习线性融合。W<sup>O</sup> 对拼接后的特征进行可学习投影，进一步组合各 Head 的信息，并映射到目标隐藏维度。</p>
+<div class="qa"><strong>面试回答：</strong>Multi-Head Attention 将输入投影到多个不同的低维子空间，分别计算 Attention。各个 Head 的输出沿特征维度拼接，由于所有 Head 的维度之和通常等于模型隐藏维度，因此拼接后恢复为原来的隐藏维度，最后通过输出线性层进一步融合信息，得到与输入相同形状的输出。</div>
+<h3>5. 为什么不直接使用多个完整的 512 维 Head？</h3>
+<p>标准设计通常把总隐藏维度分配给多个 Head，使每个 Head 的维度约为 d<sub>model</sub>/h。这样多个 Head 可以并行学习不同子空间的注意力模式，而拼接后的总维度仍保持 d<sub>model</sub>，避免 Head 数增加时拼接维度也按比例膨胀。</p>
+</section>
+
+<section>
+<h2>十、Causal / Masked Self-Attention</h2>
+<p>GPT 等自回归语言模型在预测当前位置时，不能访问未来 Token，否则训练时会发生未来信息泄漏。Causal Mask 通过屏蔽当前位置之后的 Key 来保证因果约束。</p>
+<table class="table">
+<tr><th>Query 位置</th><th>允许关注的 Key</th></tr>
+<tr><td>Q1</td><td>K1</td></tr>
+<tr><td>Q2</td><td>K1、K2</td></tr>
+<tr><td>Q3</td><td>K1、K2、K3</td></tr>
+<tr><td>Q4</td><td>K1、K2、K3、K4</td></tr>
+</table>
+<p>在 Softmax 前，将不允许关注的位置加上负无穷：</p>
+<div class="formula">Attention(Q,K,V) = Softmax(QK<sup>T</sup>/√d<sub>k</sub> + M)V</div>
+<p>M<sub>ij</sub> 在允许关注时为 0，在屏蔽未来位置时为 −∞。因为 exp(−∞)=0，被屏蔽位置经过 Softmax 后权重为 0。</p>
+<p><strong>区分两类 Mask：</strong>Causal Mask 防止关注未来 Token；Padding Mask 屏蔽批处理中补齐出来的无效位置。两者目的不同，可以同时使用。</p>
+</section>
+
+<section>
+<h2>十一、Multi-Head Attention 的维度变化</h2>
+<p>示例：Batch Size B=2，序列长度 n=10，隐藏维度 d<sub>model</sub>=512，Head 数 h=8，每个 Head 维度 d<sub>head</sub>=64。</p>
+<table class="table">
+<tr><th>计算步骤</th><th>张量形状</th></tr>
+<tr><td>输入 X</td><td>(2, 10, 512)</td></tr>
+<tr><td>Q/K/V 线性投影</td><td>(2, 10, 512)</td></tr>
+<tr><td>拆分 Head</td><td>(2, 8, 10, 64)</td></tr>
+<tr><td>QKᵀ 注意力分数</td><td>(2, 8, 10, 10)</td></tr>
+<tr><td>Softmax 后乘 V</td><td>(2, 8, 10, 64)</td></tr>
+<tr><td>合并 Head</td><td>(2, 10, 512)</td></tr>
+<tr><td>输出投影 Wᴼ</td><td>(2, 10, 512)</td></tr>
+</table>
+<p>拆分后的 Q/K/V 常用形状为 (B,h,n,d<sub>head</sub>)。注意力分数的形状为 (B,h,n,n)，每个 Head 都有一张 n×n 的注意力矩阵。</p>
+<p><strong>关键结论：</strong>Multi-Head Attention 不改变 Token 数量，标准设置下也不改变最终隐藏维度。输入与输出通常都是 (B,n,d<sub>model</sub>)。</p>
+</section>
+
+<section>
+<h2>十二、Multi-Head Attention 面试问答与个人纠错</h2>
+<h3>Q8：Multi-Head Attention 相比单个 Self-Attention 的优势是什么？</h3>
+<p class="original"><strong>你的选择：</strong>A，多个 Head 可以在不同表示子空间学习不同的注意力关系。</p>
+<p class="answer"><strong>批改：</strong>正确。每个 Head 有独立的 Q/K/V 投影，可以形成不同的表示和注意力模式。</p>
+<h3>Q9：d<sub>model</sub>=768，使用 12 个 Head，每个 Head 的维度通常是多少？</h3>
+<p class="original"><strong>你的选择：</strong>B，64。</p>
+<p class="answer"><strong>批改：</strong>正确。768/12=64。</p>
+<h3>Q10：为什么多个 Head 的输出需要 Concat 后再经过 W<sup>O</sup>？</h3>
+<p class="original"><strong>你的选择：</strong>C，融合多个 Head 的输出，并投影到目标隐藏维度。</p>
+<p class="answer"><strong>批改：</strong>正确。Concat 拼接各 Head 的表示，W<sup>O</sup> 进一步执行可学习的线性融合。</p>
+<h3>Q11：为什么使用多个 Head，而不是一个完整维度的 Attention？</h3>
+<p class="original"><strong>你的回答：</strong>“因为多个 head 可以关注到不同语义方面。”</p>
+<p class="answer"><strong>修正答案：</strong>多个 Head 在不同的可学习表示子空间中学习注意力模式，可以捕获多种 Token 关联。不同 Head 不一定严格对应不同语义功能，也可能学习到相似或重叠的模式。</p>
+<h3>Q12：GPT 为什么需要 Causal Mask？</h3>
+<p class="original"><strong>你的选择：</strong>A，防止当前位置看到未来 Token，避免训练时的信息泄漏。</p>
+<p class="answer"><strong>批改：</strong>正确。自回归模型必须遵循从左到右的因果约束。</p>
+<h3>Q13：输入 (2,10,512)，使用 8 个 Head，拆分后的 Q 形状是什么？</h3>
+<p class="original"><strong>你的选择：</strong>B，(2,8,10,64)。</p>
+<p class="answer"><strong>批改：</strong>正确。维度顺序为 (B,h,n,d<sub>head</sub>)。</p>
+<h3>Q14：为什么 Multi-Head Attention 的输出仍然是 (B,n,d<sub>model</sub>)？</h3>
+<p class="original"><strong>你的回答：</strong>“因为多个 head 只是进行了 head 维度拆分，经过注意力机制后，会 concat 一起，然后通过一个映射层映射得到最后的输出。”</p>
+<p class="answer"><strong>修正答案：</strong>Q/K/V 经过各 Head 独立投影并拆分后，各 Head 分别计算 Attention。输出沿特征维度拼接，拼接维度为 h×d<sub>head</sub>，标准设置下等于 d<sub>model</sub>。再经过 W<sup>O</sup>，输出保持 (B,n,d<sub>model</sub>)。</p>
+</section>
+
+<section>
+<h2>十三、更新后的复习清单</h2>
+<table class="table">
+<tr><th>时间</th><th>复习任务</th></tr>
+<tr><td>当天</td><td>复述单头与多头 Attention 的区别，画出 MHA 维度变化。</td></tr>
+<tr><td>+1 天</td><td>独立解释 Q/K/V、Concat、Wᴼ 和 Causal Mask。</td></tr>
+<tr><td>+3 天</td><td>手推 (B,n,d_model) 到 (B,h,n,d_head) 再恢复的维度变化。</td></tr>
+<tr><td>+7 天</td><td>完成 Self-Attention 与 Multi-Head Attention 综合口头面试。</td></tr>
+</table>
+<p><strong>本次已掌握：</strong>多头机制的基本动机、Head 维度计算、Concat 与输出投影、Causal Mask 和 MHA 张量形状。</p>
+<p><strong>后续仍需练习：</strong>独立推导注意力张量维度，并区分 Causal Mask 与 Padding Mask。</p>
+<p><strong>下一学习主题：</strong>位置编码与 RoPE（Transformer 第 4 次学习）。</p>
+</section>
 <div class="footer">Wenliang Liang · Personal Learning Space · Updated 2026-12-01</div>
 </main></body></html>
