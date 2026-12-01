@@ -7,7 +7,7 @@
 <title>Transformer：RNN、Self-Attention 与 QKV · 2026-12-01</title>
 <style>
 :root{--bg:#f7f8fc;--panel:#fff;--ink:#172033;--muted:#68738a;--line:#e7eaf1;--blue:#5268d9;--soft:#eef0ff;--green:#16866a;--amber:#b7791f}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.wrap{max-width:900px;margin:auto;padding:28px 22px 70px}a{color:var(--blue);text-decoration:none}.back{font-size:13px;color:var(--muted)}header{margin:25px 0 30px;padding:30px 32px;background:linear-gradient(120deg,#fff,#f0f2ff);border:1px solid #e8eaff;border-radius:20px}.eyebrow{color:var(--blue);font-size:12px;font-weight:750;letter-spacing:.12em}h1{font-size:clamp(27px,5vw,40px);line-height:1.2;margin:10px 0}header p,.muted{color:var(--muted)}.meta{font-size:13px;color:var(--muted)}section,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:23px 25px;margin:17px 0}h2{font-size:21px;margin:0 0 13px}h3{font-size:16px;margin:20px 0 8px}p{margin:9px 0}ul,ol{padding-left:23px}li{margin:5px 0}.formula{padding:13px 16px;background:#f7f8fc;border-radius:11px;overflow-x:auto;margin:12px 0;text-align:center}.tag{display:inline-block;background:#eaf7f2;color:var(--green);padding:3px 9px;border-radius:20px;font-size:12px}.warn{background:#fff8e8;color:#8a5a10}.qa{border-left:3px solid var(--blue);padding:9px 14px;margin:12px 0;background:#f8f9ff}.original{color:#8a5a10}.answer{color:#176b55}.table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}.table th,.table td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}.table th{background:#f8f9fc}.footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}@media(max-width:600px){.wrap{padding:18px 13px 45px}header,section,.panel{padding:20px 17px}.table{font-size:12px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.wrap{max-width:900px;margin:auto;padding:28px 22px 70px}a{color:var(--blue);text-decoration:none}.back{font-size:13px;color:var(--muted)}header{margin:25px 0 30px;padding:30px 32px;background:linear-gradient(120deg,#fff,#f0f2ff);border:1px solid #e8eaff;border-radius:20px}.eyebrow{color:var(--blue);font-size:12px;font-weight:750;letter-spacing:.12em}h1{font-size:clamp(27px,5vw,40px);line-height:1.2;margin:10px 0}header p,.muted{color:var(--muted)}.meta{font-size:13px;color:var(--muted)}section,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:23px 25px;margin:17px 0}h2{font-size:21px;margin:0 0 13px}h3{font-size:16px;margin:20px 0 8px}p{margin:9px 0}ul,ol{padding-left:23px}li{margin:5px 0}.formula{padding:13px 16px;background:#f7f8fc;border-radius:11px;overflow-x:auto;margin:12px 0;text-align:center}.tag{display:inline-block;background:#eaf7f2;color:var(--green);padding:3px 9px;border-radius:20px;font-size:12px}.warn{background:#fff8e8;color:#8a5a10}.qa{border-left:3px solid var(--blue);padding:9px 14px;margin:12px 0;background:#f8f9ff}.original{color:#8a5a10}.answer{color:#176b55}.table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}.table th,.table td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}.table th{background:#f8f9fc}.footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}.toc{position:sticky;top:10px;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin:16px 0 20px;box-shadow:0 5px 18px rgba(30,43,75,.05)}.toc-title{font-size:12px;font-weight:750;color:var(--muted);margin-bottom:8px}.toc-links{display:flex;flex-wrap:wrap;gap:7px}.toc a{display:inline-block;padding:5px 10px;border-radius:8px;background:#f3f5fb;color:#39466c;font-size:12px;white-space:nowrap}.toc a:hover{background:var(--soft);color:var(--blue)}section[id]{scroll-margin-top:100px}@media(max-width:600px){.wrap{padding:18px 13px 45px}header,section,.panel{padding:20px 17px}.table{font-size:12px}}
 </style>
 </head>
 <body><main class="wrap">
@@ -18,8 +18,9 @@
 <p>从序列计算依赖出发，理解 Transformer 的并行性、长距离依赖，以及 Scaled Dot-Product Attention 的完整计算。</p>
 <div class="meta">学习日期：2026-12-01 · 模块：深度学习与大模型 · 状态：已学习，待间隔复习</div>
 </header>
+<nav class="toc" aria-label="Transformer 专题目录"><div class="toc-title">TRANSFORMER 专题目录 · 点击快速跳转</div><div class="toc-links"><a href="#rnn">RNN 与并行性</a><a href="#self-attention">Self-Attention</a><a href="#qkv">Q / K / V</a><a href="#scaled-attention">Attention 计算</a><a href="#attention-complexity">计算复杂度</a><a href="#multi-head">Multi-Head Attention</a><a href="#mha-shapes">MHA 维度变化</a><a href="#causal-mask">Causal Mask</a><a href="#positional-encoding">位置编码</a><a href="#sinusoidal">Sinusoidal PE</a><a href="#rope">RoPE</a><a href="#rope-qa">RoPE 面试问答</a></div></nav>
 
-<section>
+<section id="scope">
 <h2>一、本次学习范围</h2>
 <ul>
 <li>RNN 的序列计算方式及其并行性限制。</li>
@@ -31,7 +32,7 @@
 </ul>
 </section>
 
-<section>
+<section id="rnn">
 <h2>二、RNN 为什么难以并行？</h2>
 <p>RNN 的隐藏状态通常按下面的方式计算：</p>
 <div class="formula">h<sub>t</sub> = f(W<sub>x</sub>x<sub>t</sub> + W<sub>h</sub>h<sub>t-1</sub> + b)</div>
@@ -42,14 +43,14 @@
 <div class="qa"><strong>面试回答：</strong>RNN 的当前隐藏状态依赖前一时刻的隐藏状态，因此同一序列中的状态计算需要按时间步顺序执行，难以在序列维度并行。长距离信息还需要经过多步状态传递，容易受到梯度消失等问题影响。</div>
 </section>
 
-<section>
+<section id="self-attention">
 <h2>三、Self-Attention 的核心思想</h2>
 <p>Self-Attention 让序列中每个 Token 根据当前查询，从允许关注的位置读取信息，并对这些位置的 Value 表示进行加权聚合。不同位置可以直接建立联系，不必只依赖逐步传递的单一隐藏状态。</p>
 <p>它更容易建模长距离关系，是因为两个相距很远的位置可以在一层 Attention 中直接交互。但这不意味着模型必然理解正确的语义关系；注意力模式仍由训练学习。</p>
 <p><strong>并行性说明：</strong>在训练阶段，同一层中所有 Token 的 Q、K、V 投影以及注意力矩阵计算可以通过批量矩阵运算完成。自回归生成时仍然逐 Token 解码，通常结合 KV Cache 复用历史 Key/Value。</p>
 </section>
 
-<section>
+<section id="qkv">
 <h2>四、Q、K、V 是什么？</h2>
 <table class="table">
 <tr><th>符号</th><th>含义</th><th>作用</th></tr>
@@ -63,7 +64,7 @@
 <p><strong>记忆：</strong>Q 和 K 决定关注谁；V 决定从被关注的位置聚合什么信息。</p>
 </section>
 
-<section>
+<section id="scaled-attention">
 <h2>五、Scaled Dot-Product Attention 四步</h2>
 <h3>Step 1：计算匹配分数</h3>
 <div class="formula">S = QK<sup>T</sup></div>
@@ -79,7 +80,7 @@
 <p>权重只表达各位置贡献的比例，V 才承载要聚合的信息。因此不能只输出 Softmax 权重，而要用权重对 V 加权求和。</p>
 </section>
 
-<section>
+<section id="attention-complexity">
 <h2>六、为什么复杂度是 O(n²d)？</h2>
 <p>令 Q∈R<sup>n×d</sup>、K<sup>T</sup>∈R<sup>d×n</sup>，则 QK<sup>T</sup> 的结果为 n×n。</p>
 <ul>
@@ -91,7 +92,7 @@
 <p><strong>注意：</strong>这是 Attention 核心计算的复杂度，不是完整 Transformer Block 的全部复杂度。Q/K/V/O 投影以及 FFN 还会带来额外计算，完整模型常用 d<sub>model</sub> 表示隐藏维度。</p>
 </section>
 
-<section>
+<section id="first-qa">
 <h2>七、本次面试问答与个人易错点</h2>
 <h3>Q1：RNN 为什么不能像 Transformer 一样并行计算同一序列？</h3>
 <p class="original"><strong>最初回答：</strong>“因为它必须依赖前一个 Token 的信息。”并且一开始不理解 RNN 为什么可以一次拿到所有 Token。</p>
@@ -120,7 +121,7 @@
 <p><strong>最终答案：</strong>序列长度为 n 时，需要计算 n² 个 Query-Key 点积，每个点积涉及 d 维，因此 QKᵀ 的复杂度为 O(n²d)。AV 的矩阵乘法同样为 O(n²d)。</p>
 </section>
 
-<section>
+<section id="review-1">
 <h2>八、复习清单</h2>
 <p>建议按间隔复习，不要只重复阅读答案。复习时先遮住答案，尝试独立讲解。</p>
 <table class="table">
@@ -134,7 +135,7 @@
 <p><strong>下一学习主题：</strong>Multi-Head Attention（本次尚未学习）。</p>
 </section>
 
-<section>
+<section id="multi-head">
 <h2>九、Multi-Head Attention（第 3 次学习：2026-12-01）</h2>
 <h3>1. 为什么需要多个 Attention Head？</h3>
 <p>单个 Attention 在一组学习到的表示子空间中计算 Token 之间的关联。Multi-Head Attention 使用多个独立的 Q/K/V 投影，让不同 Head 能够在不同表示子空间中学习注意力模式，再融合各 Head 的输出，增强模型的表示能力。</p>
@@ -153,7 +154,7 @@
 <p>标准设计通常把总隐藏维度分配给多个 Head，使每个 Head 的维度约为 d<sub>model</sub>/h。这样多个 Head 可以并行学习不同子空间的注意力模式，而拼接后的总维度仍保持 d<sub>model</sub>，避免 Head 数增加时拼接维度也按比例膨胀。</p>
 </section>
 
-<section>
+<section id="causal-mask">
 <h2>十、Causal / Masked Self-Attention</h2>
 <p>GPT 等自回归语言模型在预测当前位置时，不能访问未来 Token，否则训练时会发生未来信息泄漏。Causal Mask 通过屏蔽当前位置之后的 Key 来保证因果约束。</p>
 <table class="table">
@@ -169,7 +170,7 @@
 <p><strong>区分两类 Mask：</strong>Causal Mask 防止关注未来 Token；Padding Mask 屏蔽批处理中补齐出来的无效位置。两者目的不同，可以同时使用。</p>
 </section>
 
-<section>
+<section id="mha-shapes">
 <h2>十一、Multi-Head Attention 的维度变化</h2>
 <p>示例：Batch Size B=2，序列长度 n=10，隐藏维度 d<sub>model</sub>=512，Head 数 h=8，每个 Head 维度 d<sub>head</sub>=64。</p>
 <table class="table">
@@ -186,7 +187,7 @@
 <p><strong>关键结论：</strong>Multi-Head Attention 不改变 Token 数量，标准设置下也不改变最终隐藏维度。输入与输出通常都是 (B,n,d<sub>model</sub>)。</p>
 </section>
 
-<section>
+<section id="mha-qa">
 <h2>十二、Multi-Head Attention 面试问答与个人纠错</h2>
 <h3>Q8：Multi-Head Attention 相比单个 Self-Attention 的优势是什么？</h3>
 <p class="original"><strong>你的选择：</strong>A，多个 Head 可以在不同表示子空间学习不同的注意力关系。</p>
@@ -211,7 +212,7 @@
 <p class="answer"><strong>修正答案：</strong>Q/K/V 经过各 Head 独立投影并拆分后，各 Head 分别计算 Attention。输出沿特征维度拼接，拼接维度为 h×d<sub>head</sub>，标准设置下等于 d<sub>model</sub>。再经过 W<sup>O</sup>，输出保持 (B,n,d<sub>model</sub>)。</p>
 </section>
 
-<section>
+<section id="review-2">
 <h2>十三、更新后的复习清单</h2>
 <table class="table">
 <tr><th>时间</th><th>复习任务</th></tr>
@@ -224,5 +225,43 @@
 <p><strong>后续仍需练习：</strong>独立推导注意力张量维度，并区分 Causal Mask 与 Padding Mask。</p>
 <p><strong>下一学习主题：</strong>位置编码与 RoPE（Transformer 第 4 次学习）。</p>
 </section>
+
+<section id="positional-encoding"><h2>十四、为什么 Transformer 需要位置编码？</h2>
+<p>Self-Attention 根据 Q、K 的内容计算 Token 匹配分数，但标准 Self-Attention 没有显式地把 Token 的序列位置或相对距离编码进这些分数。它对输入 Token 的排列具有置换等变性：如果输入 Token 发生置换，输出也会按相同方式置换。</p>
+<p>Attention 矩阵的行列确实对应 Query 与 Key 在序列中的索引，但矩阵索引存在不等于模型已经获得位置关系。索引告诉我们当前计算对应哪个 Token；如果输入表示没有位置信息，QK 内积不会因为两个 Token 相距 1 个位置还是 10 个位置而自动改变。Causal Mask 可以施加因果约束，但不等于完整的位置编码。</p>
+<div class="qa"><strong>面试回答：</strong>Self-Attention 的行列索引虽然对应 Token 在序列中的位置，但索引本身并没有作为位置特征参与 QK 匹配。没有额外的位置机制时，注意力计算主要依赖 Token 内容，因此需要位置编码让模型感知顺序和距离。</div></section>
+<section id="sinusoidal"><h2>十五、传统 Sinusoidal 位置编码</h2>
+<p>原始 Transformer 使用不同频率的正弦、余弦函数，根据位置 pos 和维度对索引 i 生成位置向量：</p>
+<div class="formula">PE(pos, 2i) = sin(pos / 10000<sup>2i/d</sup>)</div><div class="formula">PE(pos, 2i+1) = cos(pos / 10000<sup>2i/d</sup>)</div>
+<ul><li>pos：Token 在序列中的位置。</li><li>i：维度对的索引，不需要倒推；从第 0 维开始依次计算。</li><li>d：位置编码向量维度。</li><li>每对相邻维度共享频率，一维用 sin，另一维用 cos；不同维度对频率不同。</li></ul>
+<p>例如 d=8、pos=3 时，依次计算第 0/1、2/3、4/5、6/7 维，对应 i=0、1、2、3。</p>
+<h3>位置编码怎样加入 Token Embedding？</h3><p>是逐元素相加，不是拼接。Token Embedding E 和位置编码 P 形状相同：</p><div class="formula">X = E + P</div><p>如果 E、P 的形状都是 (B,L,d<sub>model</sub>)，相加后 X 仍是 (B,L,d<sub>model</sub>)。这样输入 Transformer 的表示同时包含 Token 内容和位置信息。</p>
+<h3>Learned Position Embedding</h3><p>另一种绝对位置编码是为不同位置学习可训练向量，同样与 Token Embedding 逐元素相加。它更灵活，但通常受训练位置范围限制；Sinusoidal 可以生成更长位置的编码，但不代表模型一定能可靠外推到任意长度。</p>
+<table class="table"><tr><th>方式</th><th>位置向量来源</th><th>引入方式</th></tr><tr><td>Sinusoidal</td><td>固定 sin/cos 函数</td><td>与 Token Embedding 相加</td></tr><tr><td>Learned</td><td>可训练的位置表</td><td>与 Token Embedding 相加</td></tr><tr><td>RoPE</td><td>位置相关旋转</td><td>作用于 Q、K</td></tr></table></section>
+<section id="rope"><h2>十六、RoPE：旋转位置编码</h2>
+<p>RoPE（Rotary Position Embedding）不把位置向量加到 Token Embedding 上，而是在 Attention 计算之前，根据 Token 位置对 Query 和 Key 进行旋转变换。</p>
+<h3>二维旋转</h3><div class="formula">R(θ) = [[cos θ, −sin θ], [sin θ, cos θ]]， x′ = R(θ)x</div>
+<p>RoPE 将高维 Q、K 按维度两两组成二维向量并分别旋转。比如 10 维向量可组织为 (x₁,x₂)、(x₃,x₄)、…、(x₉,x₁₀)，共 5 组；旋转后仍是 10 维。不同二维组使用不同基础频率。位置 m 时，第 i 组旋转角度与 mθᵢ 成正比。高频组随位置变化较快，低频组变化较慢，从不同尺度表示位置变化。</p>
+<h3>RoPE 作用于 Q、K，不是 QKV</h3><div class="formula">Q′ = RoPE(Q,pos)， K′ = RoPE(K,pos)， V′ = V</div>
+<p>Q、K 的内积决定注意力匹配分数，因此把位置信息融入 Q、K，就能让 Attention 权重计算感知位置。V 主要承载被加权聚合的内容，通常不旋转。实际 Transformer 中，每层 Attention 都会对该层 Q、K 应用 RoPE。自回归推理时，新 Token 的 Q、K 按当前位置旋转；KV Cache 中历史 K 已经旋转过，不应重复旋转，V 正常缓存。</p>
+<h3>为什么能体现相对位置？</h3><p>假设位置 m 的 Query 和位置 n 的 Key 分别为：</p><div class="formula">q′ₘ = R(mθ)q， k′ₙ = R(nθ)k</div><div class="formula">(q′ₘ)ᵀk′ₙ = qᵀR(−mθ)R(nθ)k = qᵀR((n−m)θ)k</div>
+<p>利用旋转矩阵正交性 R(θ)ᵀ=R(−θ)，两个旋转在内积中合并为与位置差 n−m 有关的旋转。因此，虽然每个向量根据绝对位置旋转，但 Q、K 内积具有相对位置依赖性。</p>
+<p><strong>准确表述：</strong>RoPE 不是直接输出两个 Token 的距离，而是让 Q、K 的内积依赖于相对位置以及内容向量。</p>
+<h3>RoPE 能否无限扩展上下文？</h3><p>不能。RoPE 不需要固定长度的可学习位置表，可以计算更大位置的旋转角度；但超出训练长度后仍可能性能下降。因此出现了 Position Interpolation、NTK-aware RoPE、YaRN 等长上下文扩展方法。</p></section>
+<section id="rope-qa"><h2>十七、位置编码与 RoPE：面试问答及本次纠错</h2>
+<h3>Q1：请比较传统 Sinusoidal 位置编码和 RoPE。</h3>
+<p class="original"><strong>你的初始理解：</strong>传统方法先通过公式算好位置编码；RoPE 则把位置信息放进 Q、K，通过旋转让两个 Token 的交互体现位置关系。</p>
+<p class="answer"><strong>口语化面试回答：</strong>传统的 Sinusoidal 位置编码是通过不同频率的 sin 和 cos 函数，为每个 Token 所在的位置生成一个位置向量，然后和 Token Embedding 逐元素相加，这样输入表示就同时包含了 Token 的内容和位置信息。而 RoPE 采用了不同的思路，它不是直接修改 Embedding，而是在得到 Q 和 K 之后，根据 Token 所在的位置对它们进行旋转变换，再计算 Attention。因为 Q 和 K 的内积决定了注意力权重，所以把位置信息融入 Q、K，就能让 Attention 感知位置信息。RoPE 还有一个特点，虽然它根据绝对位置进行旋转，但旋转后的 Q、K 内积会体现两个 Token 的相对位置关系。</p>
+<h3>Q2：RoPE 是不是对 Q、K、V 都旋转？</h3><p class="answer"><strong>修正答案：</strong>不是，通常只对 Q 和 K 进行 RoPE。Q、K 的内积决定注意力匹配关系；V 主要提供被聚合的信息，因此通常不旋转。</p>
+<h3>Q3：10 维向量如何进行 RoPE？</h3><p class="answer"><strong>修正答案：</strong>按二维配对可分为 5 组，每组使用一个二维旋转矩阵。不同组使用不同频率，旋转后仍然是 10 维。具体实现也可能采用分半配对等不同张量布局，本质都是构造二维旋转对。</p>
+<h3>Q4：为什么不同二维组的旋转频率不同？</h3><p class="answer"><strong>修正答案：</strong>不同频率让模型从不同尺度表示位置变化。高频组随位置变化较快，低频组变化较慢；它们共同提供多尺度位置特征，而不是每组负责一个特定位置。</p>
+<h3>Q5：Attention 矩阵的行列不就是位置吗？为什么还需要位置编码？</h3><p class="answer"><strong>修正理解：</strong>行列索引对应 Token 的输入排列位置，但索引本身没有作为位置数值特征参与 QK 内积。没有位置机制时，交换输入 Token 会使 Q、K 和注意力矩阵相应置换，模型不会仅凭矩阵下标自动知道两个 Token 相距多远。这是 Self-Attention 的置换等变性。</p>
+<h3>Q6：传统位置编码是怎么加入 Embedding 的？</h3><p class="answer"><strong>修正答案：</strong>是的。传统绝对位置编码中，Token Embedding E 和位置向量 P 形状相同，通过逐元素相加得到 X=E+P，随后把 X 输入 Transformer。RoPE 则不采用这个输入相加方式，而是在每层 Attention 中旋转 Q、K。</p>
+<h3>Q7：Self-Attention 为什么没有显式位置感知能力？</h3><p class="answer"><strong>面试回答：</strong>Self-Attention 通过 Q 和 K 的内容计算匹配分数，矩阵的行列虽然对应 Token 的序列索引，但索引本身并没有作为位置特征参与匹配。如果不额外加入位置机制，交换输入 Token 后，输出也只是相应地发生排列变化，模型无法仅凭内容知道 Token 的绝对位置或相对距离，所以需要位置编码。</p></section>
+<section id="transformer-review"><h2>十八、Transformer 当前学习地图与复习计划</h2>
+<table class="table"><tr><th>专题</th><th>学习内容</th><th>状态</th><th>快速跳转</th></tr><tr><td>RNN 与 Self-Attention</td><td>并行性、长距离依赖、Attention 计算</td><td>已学习</td><td><a href="#rnn">进入</a></td></tr><tr><td>Q / K / V</td><td>线性投影与语义角色</td><td>已学习</td><td><a href="#qkv">进入</a></td></tr><tr><td>Multi-Head Attention</td><td>多头机制、Concat、输出投影</td><td>已学习</td><td><a href="#multi-head">进入</a></td></tr><tr><td>MHA 张量维度</td><td>拆分、转置、注意力矩阵与恢复</td><td>已学习，需巩固</td><td><a href="#mha-shapes">进入</a></td></tr><tr><td>Sinusoidal / Learned PE</td><td>绝对位置编码与 Embedding 相加</td><td>已学习</td><td><a href="#sinusoidal">进入</a></td></tr><tr><td>RoPE</td><td>二维旋转、Q/K、相对位置性质</td><td>已学习，需复习</td><td><a href="#rope">进入</a></td></tr></table>
+<p><strong>下一步复习：</strong>口头复述 Multi-Head Attention 的张量维度变化，解释 Self-Attention 的置换等变性，再说明 RoPE 为什么体现相对位置。</p>
+<p><strong>下一讲：</strong>Transformer Block 的完整结构，包括 Encoder、Decoder、FFN、Residual Connection 和 LayerNorm。</p></section>
+
 <div class="footer">Wenliang Liang · Personal Learning Space · Updated 2026-12-01</div>
 </main></body></html>
